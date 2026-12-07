@@ -1,13 +1,16 @@
 from sqlalchemy import select
 import uvicorn
 
-from db_models import CategoryDB, TaskDB
+from db_models import CategoryDB, TaskDB, Base 
+
 
 from fastapi import FastAPI, status, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi import Depends
 from sqlalchemy.orm import Session
-from database import get_db
+from database import get_db, engine
+
+from contextlib import asynccontextmanager
 
 from pydantic import BaseModel, ConfigDict
 from uuid import uuid4
@@ -37,7 +40,13 @@ class Category(BaseModel):
 class CategoryUpdate(BaseModel):
     name: str | None = None
 
-app = FastAPI()
+@asynccontextmanager
+async def lifespan(_app):
+    Base.metadata.create_all(bind = engine)
+    yield 
+
+
+app = FastAPI(lifespan = lifespan)
 
 app.add_middleware(
     CORSMiddleware,
